@@ -1,0 +1,20 @@
+src/LLMRPGAGT/LLMRPGAGC.CLLE
+  h_00d79582c3c048 4-5,13-14,16-21,34,36,39
+src/LLMRPGAGT/LLMRPGAGT.CMD
+  h_00d79582c3c048 5,20,27-28,31-32,34-37,39-40,45-46
+src/LLMRPGAGT/LLMRPGAGT.SQLRPGLE
+  h_00d79582c3c048 19,21,26,199,286-291,488-489,579-607,670,718
+src/LLMRPGAGT/Makefile
+  h_00d79582c3c048 70-71,135-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ca92f533bc99ec7ebaf5c455c123352febe2c02c",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
