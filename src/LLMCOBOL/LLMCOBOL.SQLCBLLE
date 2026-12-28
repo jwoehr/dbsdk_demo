@@ -2,6 +2,7 @@
 
        IDENTIFICATION DIVISION.
        PROGRAM-ID. LLMCOBOL.
+       AUTHOR. Jack Woehr.
       *=============================================================================
       * File:    LLMCOBOL.SQLCBLLE
       * Date:    2026-07-31
@@ -23,8 +24,6 @@
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
       *    IBM i ILE COBOL workstation display file.
-      *    FILE STATUS provides a 2-byte status after each I/O; byte 1
-      *    contains the AID key on a READ from a TRANSACTION file.
            SELECT LLMDSPF
                ASSIGN TO WORKSTATION-LLMDSPF-SI
                ORGANIZATION IS TRANSACTION
@@ -93,7 +92,7 @@
            05  P-TEXT              PIC X(70).
       *-- PROMPTCTL subfile control
        01  PROMPTCTL-REC.
-           05  P-RCDNBR            PIC S9(4).
+           05  P-RCDNBR            PIC S9(4) USAGE DISPLAY.
            05  P-FIELD             PIC X(10).
       *-- PROMPTKEYS overlay
        01  PROMPTKEYS-REC.
@@ -103,10 +102,7 @@
            05  RESP-LINE           PIC X(78).
       *-- RESPCTL subfile control
        01  RESPCTL-REC.
-           05  R-RCDNBR            PIC S9(4).
-      *-- RESPKEYS overlay
-       01  RESPKEYS-REC.
-           05  FILLER              PIC X(1).
+           05  R-RCDNBR            PIC S9(4) USAGE DISPLAY.
       *-- MSGSFL / MSGSFLC
        01  MSGSFL-REC.
            05  MSGKEY              PIC X(4).
@@ -123,38 +119,17 @@
       * modification: X'F1' = on, X'F0' = off.
       * Read indicators back via WS-INDICATOR(n) = B'1' / B'0'.
       *--------------------------------------------------------------
-       01  WS-INDICATORS-AREA      VALUE ALL X'F0'.
-           05  WS-INDICATOR        PIC 1 INDICATOR 1
-                                   OCCURS 99 TIMES.
-       01  WS-IND-BYTES REDEFINES WS-INDICATORS-AREA
-                                   PIC X(99).
+       01  WS-INDICATORS-AREA.
+           05  WS-IND-BYTES        PIC X(99).
+           05  WS-IND-ARR REDEFINES WS-IND-BYTES.
+               10  WS-INDICATOR    PIC 1 INDICATOR 1
+                                   OCCURS 99 TIMES
+                                   INDEXED BY WS-IND-IDX.
 
       *--------------------------------------------------------------
-      * FILE STATUS for LLMDSPF — 2 bytes, standard COBOL status.
+      * FILE STATUS for LLMDSPF
       *--------------------------------------------------------------
        01  WS-DSPF-FS1             PIC X(2).
-       01  WS-DSPF-AID REDEFINES WS-DSPF-FS1.
-           05 WS-AID-BYTE1         PIC X(1).
-               88 AID-ENTER        VALUE X'F1'.
-               88 AID-CLEAR        VALUE X'BD'.
-               88 AID-HELP         VALUE X'F3'.
-               88 AID-PAGEDOWN     VALUE X'F5'.
-               88 AID-PAGEUP       VALUE X'F4'.
-               88 AID-PRINT        VALUE X'F6'.
-               88 AID-RECORD-BKSP  VALUE X'F8'.
-               88 AID-F1           VALUE X'31'.
-               88 AID-F2           VALUE X'32'.
-               88 AID-F3           VALUE X'33'.
-               88 AID-F4           VALUE X'34'.
-               88 AID-F5           VALUE X'35'.
-               88 AID-F6           VALUE X'36'.
-               88 AID-F7           VALUE X'37'.
-               88 AID-F8           VALUE X'38'.
-               88 AID-F9           VALUE X'39'.
-               88 AID-F10          VALUE X'3A'.
-               88 AID-F11          VALUE X'3B'.
-               88 AID-F12          VALUE X'3C'.
-           05 WS-AID-BYTE2         PIC X(1).
 
       *--------------------------------------------------------------
       * Exit flag — set when F3 is pressed to leave the main loop.
@@ -169,7 +144,6 @@
        01  WS-PROTOCOL             PIC X(10).
        01  WS-SERVER               PIC X(1000).
        01  WS-PORT                 PIC S9(9) COMP-4.
-       01  WS-PORT-CHAR            PIC X(10).
        01  WS-MODEL                PIC X(1000).
        01  WS-APIKEY               PIC X(8000).
        01  WS-BASEPATH             PIC X(1000).
@@ -187,14 +161,12 @@
        01  WS-PV-COUNT             PIC S9(9) COMP-4 VALUE 0.
        01  WS-PV-FETCH             PIC X(1000).
        01  WS-PV-TABLE.
-           05  WS-PV-ENTRY OCCURS 99 TIMES.
+           05  WS-PV-ENTRY OCCURS 99 TIMES INDEXED BY WS-PV-IDX.
                10  WS-PV-TEXT      PIC X(1000).
 
       *--------------------------------------------------------------
       * Work variables
       *--------------------------------------------------------------
-       01  WS-FIRST-TIME           PIC X(1) VALUE 'Y'.
-           88  IS-FIRST-TIME       VALUE 'Y'.
        01  WS-CFG-DONE             PIC X(1) VALUE 'N'.
            88  CFG-DONE            VALUE 'Y'.
            88  CFG-NOT-DONE        VALUE 'N'.
@@ -219,6 +191,7 @@
        01  WS-SQLCODE-CHAR         PIC X(10).
        01  WS-PGMNAME              PIC X(10) VALUE 'LLMCOBOL'.
        01  WS-STKE-VAL             PIC S9(9) COMP-4.
+       01  WS-PTR                  PIC S9(4) COMP-4.
 
       *--------------------------------------------------------------
       * QMHSNDPM / QMHRMVPM error area
@@ -232,9 +205,6 @@
        01  WS-SNDPM-MSGID          PIC X(7)  VALUE 'CPF9898'.
        01  WS-SNDPM-MSGFILE        PIC X(20) VALUE 'QCPFMSG   QSYS'.
        01  WS-SNDPM-MSGTYPE        PIC X(10) VALUE '*INFO'.
-      *    Stack entry for QMHSNDPM: program name routes messages to
-      *    this program's call stack entry, feeding the MSGSFL subfile.
-       01  WS-SNDPM-STKE           PIC X(10) VALUE 'LLMCOBOL'.
        01  WS-SNDPM-STKC           PIC S9(9) COMP-4 VALUE 0.
        01  WS-SNDPM-MSGLEN         PIC S9(9) COMP-4.
        01  WS-RMVPM-STKE           PIC X(10) VALUE 'LLMCOBOL'.
@@ -245,11 +215,8 @@
       *--------------------------------------------------------------
       * SQL host variables
       *--------------------------------------------------------------
-      * WS-MAX-RESPONSE: configurable cap on response characters captured
-      * from the LLM CLOB.  Increase this value to allow longer responses.
-       01  WS-MAX-RESPONSE         PIC S9(9) COMP-4 VALUE 32000.
       * WS-LLM-RESPONSE: level-49 VARCHAR group so Db2 maps it to SQL
-      * VARCHAR, allowing up to WS-MAX-RESPONSE characters.
+      * VARCHAR, allowing up to 32000 characters.
        01  WS-LLM-RESPONSE.
            49  WS-LLM-RESPONSE-LEN  PIC S9(4) COMP-4.
            49  WS-LLM-RESPONSE-DATA PIC X(32000).
@@ -295,13 +262,10 @@
            END-EXEC.
 
        PROCEDURE DIVISION.
-      *==============================================================
-      * Mainline entry point.
-      * DECLARE CURSOR must be in PROCEDURE DIVISION in ILE COBOL.
-      * Placed here, before any OPEN, so the precompiler sees them.
-      * They produce no run-time code.
-      *==============================================================
-       MAIN-PARA.
+           EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC
+           EXEC SQL WHENEVER NOT FOUND CONTINUE END-EXEC
+           MOVE ALL '0' TO WS-IND-BYTES
+
            EXEC SQL
                DECLARE llmcobol_backend CURSOR FOR
                    SELECT CAST(:WS-BE-OLLAMA AS VARCHAR(1000))
@@ -332,6 +296,9 @@
            END-EXEC
 
            OPEN I-O LLMDSPF
+           IF WS-DSPF-FS1 NOT = '00'
+               CONTINUE
+           END-IF
            MOVE WS-PGMNAME TO PGMNAME OF MSGSFL-REC
            MOVE WS-PGMNAME TO PGMNAME OF MSGSFLC-REC
 
@@ -341,35 +308,67 @@
            PERFORM UNTIL EXIT-REQUESTED
                MOVE WS-BACKEND TO RUN-BKND
 
-               MOVE SPACES     TO WS-URL-WORK
-               STRING FUNCTION TRIM(WS-PROTOCOL)
-                      '://'
-                   DELIMITED SIZE
-                   INTO WS-URL-WORK
-               END-STRING
+               MOVE SPACES TO WS-URL-WORK
+               MOVE 1 TO WS-PTR
+               
+               MOVE FUNCTION TRIM(WS-PROTOCOL) TO WS-RTN-LONG
+               MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                   TO WS-VAL-LEN
+               IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 70
+                   MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                       TO WS-URL-WORK(WS-PTR:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-PTR
+                       ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
+               IF WS-PTR + 2 <= 70
+                   MOVE '://' TO WS-URL-WORK(WS-PTR:3)
+                   ADD 3 TO WS-PTR ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+
                IF FUNCTION LENGTH(FUNCTION TRIM(WS-SERVER)) > 50
                    MOVE WS-SERVER(1:50)  TO WS-SERVER-DISP
-                   STRING FUNCTION TRIM(WS-URL-WORK)
-                          WS-SERVER-DISP
-                          '[...]'
-                       DELIMITED SIZE
-                       INTO WS-URL-WORK
-                   END-STRING
+                   MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-SERVER-DISP))
+                       TO WS-VAL-LEN
+                   IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 70
+                       MOVE WS-SERVER-DISP(1:WS-VAL-LEN)
+                           TO WS-URL-WORK(WS-PTR:WS-VAL-LEN)
+                       ADD WS-VAL-LEN TO WS-PTR
+                           ON SIZE ERROR CONTINUE END-ADD
+                   END-IF
+                   IF WS-PTR + 4 <= 70
+                       MOVE '[...]' TO WS-URL-WORK(WS-PTR:5)
+                       ADD 5 TO WS-PTR ON SIZE ERROR CONTINUE END-ADD
+                   END-IF
                ELSE
-                   STRING FUNCTION TRIM(WS-URL-WORK)
-                          FUNCTION TRIM(WS-SERVER)
-                       DELIMITED SIZE
-                       INTO WS-URL-WORK
-                   END-STRING
+                   MOVE FUNCTION TRIM(WS-SERVER) TO WS-RTN-LONG
+                   MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                       TO WS-VAL-LEN
+                   IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 70
+                       MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                           TO WS-URL-WORK(WS-PTR:WS-VAL-LEN)
+                       ADD WS-VAL-LEN TO WS-PTR
+                           ON SIZE ERROR CONTINUE END-ADD
+                   END-IF
                END-IF
+               
                MOVE WS-PORT TO WS-STKE-VAL
                MOVE WS-STKE-VAL TO WS-PORT-EDIT
-               STRING FUNCTION TRIM(WS-URL-WORK)
-                      ':'
-                      FUNCTION TRIM(WS-PORT-EDIT)
-                   DELIMITED SIZE
-                   INTO WS-URL-WORK
-               END-STRING
+               IF WS-PTR <= 70
+                   MOVE ':' TO WS-URL-WORK(WS-PTR:1)
+                   ADD 1 TO WS-PTR ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
+               MOVE FUNCTION TRIM(WS-PORT-EDIT) TO WS-RTN-LONG
+               MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                   TO WS-VAL-LEN
+               IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 70
+                   MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                       TO WS-URL-WORK(WS-PTR:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-PTR
+                       ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
                MOVE WS-URL-WORK   TO RUN-URL
                MOVE WS-MODEL      TO RUN-MODL
 
@@ -595,9 +594,18 @@
                                PERFORM PROMPT-FIELD
                                MOVE WS-RTN-SHORT TO CFG-BKND
                            WHEN OTHER
-                               STRING 'F4 pressed but CURFLD was ['
-                                   CURFLD ']' DELIMITED BY SIZE
-                                   INTO WS-MSG-TEXT
+                               MOVE SPACES TO WS-MSG-TEXT
+                               MOVE 1 TO WS-PTR
+                               MOVE 'F4 pressed but CURFLD was ['
+                                   TO WS-MSG-TEXT(WS-PTR:27)
+                               ADD 27 TO WS-PTR
+                                   ON SIZE ERROR CONTINUE END-ADD
+                               MOVE CURFLD TO WS-MSG-TEXT(WS-PTR:10)
+                               ADD 10 TO WS-PTR
+                                   ON SIZE ERROR CONTINUE END-ADD
+                               MOVE ']' TO WS-MSG-TEXT(WS-PTR:1)
+                               ADD 1 TO WS-PTR
+                                   ON SIZE ERROR CONTINUE END-ADD
                                PERFORM SEND-PROGRAM-MESSAGE
                        END-EVALUATE
 
@@ -691,6 +699,8 @@
                                MOVE WS-RTN-SHORT TO OL-MODL
                                MOVE WS-RTN-LONG  TO OL-MODLH
                                MOVE WS-RTN-LONG  TO WS-MODEL
+                           WHEN OTHER
+                               CONTINUE
                        END-EVALUATE
 
                    WHEN WS-INDICATOR(6) = B'1'
@@ -806,6 +816,8 @@
                                MOVE WS-RTN-SHORT TO OA-MODL
                                MOVE WS-RTN-LONG  TO OA-MODLH
                                MOVE WS-RTN-LONG  TO WS-MODEL
+                           WHEN OTHER
+                               CONTINUE
                        END-EVALUATE
 
                    WHEN WS-INDICATOR(6) = B'1'
@@ -881,6 +893,8 @@
                WHEN 'model'
                    MOVE WS-IN-CURVAL  TO WS-RTN-SHORT
                    MOVE WS-MODEL      TO WS-RTN-LONG
+               WHEN OTHER
+                   CONTINUE
            END-EVALUATE
 
            MOVE WS-IN-FIELD TO P-FIELD
@@ -935,6 +949,7 @@
                                MOVE WS-PV-COUNT TO WS-RRN1
                            END-IF
                            ADD 1 TO WS-RRN1
+                               ON SIZE ERROR CONTINUE END-ADD
                        END-PERFORM
                        IF WS-SFL-DONE NOT = 'Y'
                            IF P-RCDNBR >= 1 AND P-RCDNBR <= WS-PV-COUNT
@@ -975,6 +990,7 @@
                        END-EXEC
                        IF SQLCODE = 0
                            ADD 1 TO WS-PV-COUNT
+                               ON SIZE ERROR CONTINUE END-ADD
                            MOVE WS-PV-FETCH
                                TO WS-PV-TEXT(WS-PV-COUNT)
                        END-IF
@@ -989,6 +1005,7 @@
                        END-EXEC
                        IF SQLCODE = 0
                            ADD 1 TO WS-PV-COUNT
+                               ON SIZE ERROR CONTINUE END-ADD
                            MOVE WS-PV-FETCH
                                TO WS-PV-TEXT(WS-PV-COUNT)
                        END-IF
@@ -1003,6 +1020,7 @@
                        END-EXEC
                        IF SQLCODE = 0
                            ADD 1 TO WS-PV-COUNT
+                               ON SIZE ERROR CONTINUE END-ADD
                            MOVE WS-PV-FETCH
                                TO WS-PV-TEXT(WS-PV-COUNT)
                        END-IF
@@ -1017,11 +1035,14 @@
                        END-EXEC
                        IF SQLCODE = 0
                            ADD 1 TO WS-PV-COUNT
+                               ON SIZE ERROR CONTINUE END-ADD
                            MOVE WS-PV-FETCH
                                TO WS-PV-TEXT(WS-PV-COUNT)
                        END-IF
                    END-PERFORM
                    EXEC SQL CLOSE llmcobol_model END-EXEC
+               WHEN OTHER
+                   CONTINUE
            END-EVALUATE.
 
       *--------------------------------------------------------------
@@ -1067,6 +1088,7 @@
                    INVALID KEY CONTINUE
                END-WRITE
                ADD 1 TO WS-LOOP-IDX
+                   ON SIZE ERROR CONTINUE END-ADD
            END-PERFORM
            IF WS-PV-COUNT > 0
                MOVE X'F1' TO WS-IND-BYTES(1:1)
@@ -1134,8 +1156,11 @@
                        INVALID KEY CONTINUE
                    END-WRITE
                    ADD WS-RESP-CHUNK TO WS-RESP-OFFSET
+                       ON SIZE ERROR CONTINUE END-ADD
                    SUBTRACT WS-RESP-CHUNK FROM WS-RESP-REMAIN
+                       ON SIZE ERROR CONTINUE END-SUBTRACT
                    ADD 1 TO WS-RRN2
+                       ON SIZE ERROR CONTINUE END-ADD
                END-PERFORM
            END-IF
 
@@ -1188,33 +1213,12 @@
                    SET :WS-L-MODEL = (
                        VALUES dbsdk_v1.openai_compatible_getmodel())
                END-EXEC
-      * DBG: confirm job-globals before calling generate
-      *             STRING 'DBG OAI mdl=['
-      *                    FUNCTION TRIM(WS-L-MODEL)
-      *                    '] srvr=['
-      *                    FUNCTION TRIM(WS-L-SERVER(1:40))
-      *                    ']'
-      *                 DELIMITED SIZE INTO WS-MSG-TEXT
-      *             PERFORM SEND-PROGRAM-MESSAGE
-      *             STRING 'DBG prompt=['
-      *                    FUNCTION TRIM(DSP-PROMPT(1:50))
-      *                    ']'
-      *                 DELIMITED SIZE INTO WS-MSG-TEXT
-      *             PERFORM SEND-PROGRAM-MESSAGE
                EXEC SQL
                    SET :WS-LLM-RESPONSE = (
                        VALUES dbsdk_v1.openai_compatible_chat_generate(
                            TRIM(:DSP-PROMPT),
                            :WS-OPT-EMPTY))
                END-EXEC
-      *        DBG: report SQLCODE from generate call
-      *             MOVE SQLCODE      TO WS-STKE-VAL
-      *             MOVE WS-STKE-VAL  TO WS-PORT-EDIT
-      *             STRING 'DBG OAI generate SQLCODE=['
-      *                    FUNCTION TRIM(WS-PORT-EDIT)
-      *                    ']'
-      *                 DELIMITED SIZE INTO WS-MSG-TEXT
-      *             PERFORM SEND-PROGRAM-MESSAGE
            ELSE
                EXEC SQL
                    SET :WS-L-PROTOCOL = (
@@ -1238,14 +1242,38 @@
       *        ollama_generate receives a properly-bounded string with
       *        no trailing spaces.
                MOVE SPACES TO WS-PROMPT-JSON-DATA
-               STRING FUNCTION TRIM(WS-JSON-PREFIX)
-                          DELIMITED SIZE
-                      FUNCTION TRIM(DSP-PROMPT)
-                          DELIMITED SIZE
-                      FUNCTION TRIM(WS-JSON-SUFFIX)
-                          DELIMITED SIZE
-                      INTO WS-PROMPT-JSON-DATA
-               END-STRING
+               MOVE 1 TO WS-PTR
+               
+               MOVE FUNCTION TRIM(WS-JSON-PREFIX) TO WS-RTN-LONG
+               MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                   TO WS-VAL-LEN
+               IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 1000
+                   MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                       TO WS-PROMPT-JSON-DATA(WS-PTR:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-PTR
+                       ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
+               MOVE FUNCTION TRIM(DSP-PROMPT) TO WS-RTN-LONG
+               MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                   TO WS-VAL-LEN
+               IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 1000
+                   MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                       TO WS-PROMPT-JSON-DATA(WS-PTR:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-PTR
+                       ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
+               MOVE FUNCTION TRIM(WS-JSON-SUFFIX) TO WS-RTN-LONG
+               MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                   TO WS-VAL-LEN
+               IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 1000
+                   MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                       TO WS-PROMPT-JSON-DATA(WS-PTR:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-PTR
+                       ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
                MOVE FUNCTION LENGTH(
                         FUNCTION TRIM(WS-PROMPT-JSON-DATA))
                    TO WS-PROMPT-JSON-LEN
@@ -1260,8 +1288,22 @@
                MOVE SQLCODE      TO WS-STKE-VAL
                MOVE WS-STKE-VAL  TO WS-PORT-EDIT
                MOVE FUNCTION TRIM(WS-PORT-EDIT) TO WS-SQLCODE-CHAR
-               STRING 'SQL Error: ' FUNCTION TRIM(WS-SQLCODE-CHAR)
-                   DELIMITED SIZE INTO WS-MSG-TEXT
+               MOVE SPACES TO WS-MSG-TEXT
+               MOVE 1 TO WS-PTR
+               MOVE 'SQL Error: ' TO WS-MSG-TEXT(WS-PTR:11)
+               ADD 11 TO WS-PTR
+                   ON SIZE ERROR CONTINUE END-ADD
+               
+               MOVE FUNCTION TRIM(WS-SQLCODE-CHAR) TO WS-RTN-LONG
+               MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-RTN-LONG))
+                   TO WS-VAL-LEN
+               IF WS-VAL-LEN > 0 AND WS-PTR + WS-VAL-LEN - 1 <= 80
+                   MOVE WS-RTN-LONG(1:WS-VAL-LEN)
+                       TO WS-MSG-TEXT(WS-PTR:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-PTR
+                       ON SIZE ERROR CONTINUE END-ADD
+               END-IF
+               
                PERFORM SEND-PROGRAM-MESSAGE
            END-IF
 
@@ -1288,7 +1330,10 @@
                WS-PGMNAME
                WS-SNDPM-STKC
                WS-MSGKEY
-               WS-ERROR-DS.
+               WS-ERROR-DS
+           ON EXCEPTION
+               CONTINUE
+           END-CALL.
 
       *==============================================================
       * CLEAR-PROGRAM-MESSAGES  (QMHRMVPM)
@@ -1300,4 +1345,7 @@
                WS-RMVPM-STKC
                WS-RMVPM-MSGKEY
                WS-RMVPM-MSGSEL
-               WS-ERROR-DS.
+               WS-ERROR-DS
+           ON EXCEPTION
+               CONTINUE
+           END-CALL.
